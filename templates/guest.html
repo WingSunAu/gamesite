@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as m with context %}
+{% block title %}Browse games · Goobers{% endblock %}
+{% block content %}
+<div class="top">
+  <div>
+    <h1>Browse games</h1>
+    <p class="lead">No account needed. Each game you open is saved to your guest session, which is how we know what's popular.</p>
+  </div>
+  <div class="who">
+    <form method="get">{{ m.select('session', sessions, session, blank='No session yet', label='Guest session', auto=True) }}</form>
+    <div class="picks">{{ m.action('U1', 'inline') }}<button class="ghost sm">Start a new session</button></form>{{ m.q('U1') }}</div>
+  </div>
+</div>
+
+<section>
+  <form class="search" method="get">
+    <input type="hidden" name="session" value="{{ session }}">
+    <input name="keyword" value="{{ keyword }}" placeholder="Search by title" aria-label="Search by title">
+    {{ m.select('platform', platforms, platform, blank='All platforms') }}
+    <button>Search</button>
+  </form>
+</section>
+
+<section>
+  {% set cols, rows = search %}
+  <div class="head">
+    <h2>{% if keyword %}Results for “{{ keyword }}”{% elif platform %}{{ platform }} games{% else %}All games{% endif %}</h2>{{ m.q('S1') }}
+    <span class="note">{{ rows|length }} {{ 'game' if rows|length == 1 else 'games' }}{% if keyword or platform %} · <a href="{{ url_for('guest', session=session) }}">Clear search</a>{% endif %}</span>
+  </div>
+  {% if rows %}
+  <div class="shelf">
+  {% for r in rows %}
+    <a class="game" href="{{ url_for('game', game_id=r[0], session=session) }}">{{ m.cover(r[1], r[2]) }}
+      <div class="t">{{ r[1] }}</div><div class="m">{{ r[2] }}{% if r[3] %}, {{ r[3].year }}{% endif %}</div></a>
+  {% endfor %}
+  </div>
+  {% else %}<p class="empty">No games match that search. Try a shorter title or a different platform.</p>{% endif %}
+</section>
+
+<div class="two">
+<section class="panel">
+  <div class="head"><h2>Top rated</h2>{{ m.q('C1') }}</div>
+  <form class="row" method="get" style="margin-bottom:10px">
+    <input type="hidden" name="session" value="{{ session }}"><input type="hidden" name="keyword" value="{{ keyword }}"><input type="hidden" name="platform" value="{{ platform }}">
+    {{ m.select('tr_platform', platforms, tr_platform, blank='All platforms', label='Platform') }}
+    <label>At least this many reviews<input type="number" name="min_reviews" min="1" value="{{ min_reviews }}" style="width:110px"></label>
+    <button class="ghost">Update</button>
+  </form>
+  {% set cols, rows = top %}
+  {% if rows %}<ol class="list">
+  {% for r in rows %}<li><span class="rank">{{ loop.index }}</span>{{ m.thumb(r[0], r[1]) }}
+    <div class="grow"><strong>{{ r[0] }}</strong><div class="small muted">{{ r[1] }}, owned by {{ r[4] }}</div></div>
+    <div class="stat"><strong>{{ '%.1f'|format(r[2]) }} <span class="stars">★</span></strong>{{ r[3] }} reviews</div></li>{% endfor %}
+  </ol>{% else %}<p class="empty">No games have that many reviews yet. Try a lower number.</p>{% endif %}
+</section>
+
+<section class="panel">
+  <div class="head"><h2>Most viewed by guests</h2>{{ m.q('S9') }}</div>
+  {% set cols, rows = viewed %}
+  {% if rows %}<ol class="list">
+  {% for r in rows %}<li>{{ m.thumb(r[0], r[1]) }}<div class="grow"><strong>{{ r[0] }}</strong><div class="small muted">{{ r[1] }}</div></div>
+    <div class="stat"><strong>{{ r[2] }}</strong>{{ 'view' if r[2] == 1 else 'views' }}</div></li>{% endfor %}
+  </ol>{% else %}<p class="empty">No guest has opened a game yet.</p>{% endif %}
+</section>
+</div>
+{% endblock %}

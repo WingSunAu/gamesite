@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as m with context %}
+{% block title %}Moderation · Goobers{% endblock %}
+{% block content %}
+<div class="top">
+  <div>
+    <h1>Moderation</h1>
+    <p class="lead">Moderators keep an eye on a set of players and can delete any review that breaks the rules.</p>
+  </div>
+  <div class="who">
+    <form method="get">{{ m.select('mid', mods, mid, blank='Choose a moderator', label='Signed in as', auto=True) }}</form>
+    {{ m.quick(mods, 'mid', ['mod_marcus', 'modmaven']) }}
+  </div>
+</div>
+
+{% if mid %}
+<div class="cols">
+<section class="panel">
+  <div class="head"><h2>Low reviews from your players</h2>{{ m.q('C4') }}</div>
+  <form class="row" method="get" style="margin-bottom:12px"><input type="hidden" name="mid" value="{{ mid }}">
+    <label>Rating at or below<select name="max_rating" onchange="this.form.submit()">{% for n in range(1,6) %}<option {{ 'selected' if n==max_rating }}>{{ n }}</option>{% endfor %}</select></label>
+  </form>
+  {% set cols, rows = low %}
+  {% if rows %}<ul class="list">
+  {% for r in rows %}<li>{{ m.avatar(r[1]) }}<div class="grow"><strong>{{ r[1] }}</strong><div class="small muted">{{ r[2] }} {{ 'review' if r[2] == 1 else 'reviews' }} at {{ max_rating }} stars or lower</div></div>
+    <div class="stat">Lowest {{ m.stars(r[3]) }}</div></li>{% endfor %}
+  </ul>{% else %}<p class="empty">None of your players left a review that low.</p>{% endif %}
+</section>
+
+<section class="panel">
+  <div class="head"><h2>Players you watch</h2>{{ m.q('U18') }}</div>
+  {% if regulated %}<div class="chips">{% for r in regulated %}<span class="chip" style="padding-right:12px">{{ r[1] }}</span>{% endfor %}</div>
+  {% else %}<p class="empty">You aren't watching anyone yet.</p>{% endif %}
+  {{ m.action('U18') }}<input type="hidden" name="modID" value="{{ mid }}"><div class="fill">{{ m.select('userID', users) }}<button class="ghost">Watch</button></div></form>
+</section>
+</div>
+{% endif %}
+
+<section class="panel" style="margin-top:8px">
+  <div class="head"><h2>Reviews for a game</h2>{{ m.q('U9') }}<span class="note">Pick a game to see every review on it</span></div>
+  <form class="row" method="get"><input type="hidden" name="mid" value="{{ mid or '' }}">
+    {{ m.select('game', games, game_id, blank='Choose a game', auto=True) }}</form>
+  {% if game_reviews %}
+  <div style="margin-top:14px">
+  {% for r in game_reviews %}<div class="review">{{ m.avatar(r[1]) }}<div class="body">
+    <div class="by"><strong>{{ r[1] }}</strong>{{ m.stars(r[3]) }}</div>
+    {% if r[4] %}<h3 style="margin-top:6px">{{ r[4] }}</h3>{% endif %}{% if r[5] %}<p class="muted">{{ r[5] }}</p>{% endif %}</div>
+    {{ m.action('U9', 'inline') }}<input type="hidden" name="userID" value="{{ r[0] }}"><input type="hidden" name="gameID" value="{{ r[2] }}"><button class="danger sm">Delete review</button></form></div>{% endfor %}
+  </div>
+  {% elif game_id %}<p class="empty">Nobody has reviewed this game yet.</p>{% endif %}
+</section>
+{% endblock %}

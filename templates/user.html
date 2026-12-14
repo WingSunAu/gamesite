@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as m with context %}
+{% block title %}{{ username if uid else 'Players' }} · Goobers{% endblock %}
+{% block content %}
+{% if not uid %}
+<div class="top">
+  <div>
+    <h1>Players</h1>
+    <p class="lead">We skipped real logins for this project, so pick an account to use or make a new one. Passwords still get saved as hashes.</p>
+  </div>
+</div>
+<div class="two">
+  <section class="panel">
+    <div class="head"><h2>Use an account</h2></div>
+    <form method="get">{{ m.select('uid', users, uid, blank='Choose a player', label='Player', auto=True) }}</form>
+    {{ m.quick(users, 'uid', ['pixelwing', 'couchcoop']) }}
+  </section>
+  <section class="panel">
+    <div class="head"><h2>Create an account</h2>{{ m.q('U3', 'U4', 'U5') }}</div>
+    {{ m.action('U3', 'stack') }}
+      <div class="two" style="gap:12px">
+        <label>Username<input name="username" required maxlength="50" autocomplete="off"></label>
+        <label>Email<input name="email" required autocomplete="off"></label>
+        <label>Password<input name="password" type="password" required></label>
+        {{ m.select('sessionID', sessions, blank='None', label='Your guest session, if you had one') }}
+      </div>
+      <div><button>Create account</button></div>
+    </form>
+  </section>
+</div>
+
+{% else %}
+<div class="top">
+  <div style="display:flex;gap:18px;align-items:center">
+    {{ m.avatar(username, 'lg') }}
+    <div><h1>{{ username }}</h1>
+      <p class="lead" style="margin-top:4px">{{ library[1]|length }} games owned, {{ friends[1]|length }} friends, {{ reviews[1]|length }} reviews</p></div>
+  </div>
+  <div class="who">
+    <form method="get">{{ m.select('uid', users, uid, label='Switch account', auto=True) }}</form>
+    {{ m.quick(users, 'uid', ['pixelwing', 'couchcoop']) }}
+  </div>
+</div>
+
+<div class="cols">
+<div>
+  <section>
+    <div class="head"><h2>Library</h2>{{ m.q('S4', 'U10') }}</div>
+    {% set cols, rows = library %}
+    {% if rows %}<div class="shelf sm">
+    {% for r in rows %}<a class="game" href="{{ url_for('game', game_id=r[0]) }}">{{ m.cover(r[1], r[2]) }}<div class="t small">{{ r[1] }}</div></a>{% endfor %}
+    </div>{% else %}<p class="empty">Your library is empty. Add a game you own below.</p>{% endif %}
+    {{ m.action('U10') }}<input type="hidden" name="userID" value="{{ uid }}">
+      <div style="margin-top:16px;display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">{{ m.select('gameID', games, label='Add a game you own') }}<button class="ghost">Add to library</button></div></form>
+  </section>
+
+  <section>
+    <div class="head"><h2>Your friends are playing</h2>{{ m.q('C2') }}<span class="note">Games your friends own that you don't</span></div>
+    {% set cols, rows = recs %}
+    {% if rows %}<div class="panel" style="padding:6px 20px"><ul class="list">
+    {% for r in rows %}<li>{{ m.thumb(r[0], r[1]) }}<div class="grow"><strong>{{ r[0] }}</strong><div class="small muted">{{ r[1] }}</div></div>
+      <div class="small muted" style="text-align:right">{% if r[2] == 1 %}{{ r[3] }} owns this{% else %}{{ r[2] }} friends own this<br>{{ r[3] }}{% endif %}</div></li>{% endfor %}
+    </ul></div>{% else %}<p class="empty">No suggestions right now. Add a few friends and their games show up here.</p>{% endif %}
+  </section>
+
+  <section>
+    <div class="head"><h2>Your reviews</h2>{{ m.q('S7', 'U8', 'U9') }}</div>
+    {% set cols, rows = reviews %}
+    <div class="panel">
+    {% if rows %}{% for r in rows %}
+      <div class="review" style="align-items:flex-start">
+        <div class="body">
+          <div class="by"><strong>{{ r[1] }}</strong>{{ m.stars(r[2]) }}</div>
+          <form id="e{{ r[0] }}" method="post" action="{{ url_for('do') }}" class="row" style="margin-top:10px">
+            <input type="hidden" name="q" value="U8"><input type="hidden" name="next" value="{{ request.full_path }}">
+            <input type="hidden" name="userID" value="{{ uid }}"><input type="hidden" name="gameID" value="{{ r[0] }}">
+            <label>Rating<select name="rating">{% for n in range(5,0,-1) %}<option {{ 'selected' if n==r[2] }}>{{ n }}</option>{% endfor %}</select></label>
+            <label>Title<input name="title" value="{{ r[3] or '' }}" style="width:190px"></label>
+            <label style="flex:1;min-width:200px">Review<input name="description" value="{{ r[4] or '' }}"></label>
+            <button class="ghost sm" style="height:40px">Save</button>
+          </form>
+        </div>
+        {{ m.action('U9', 'inline') }}<input type="hidden" name="userID" value="{{ uid }}"><input type="hidden" name="gameID" value="{{ r[0] }}"><button class="danger sm" style="margin-top:28px;height:40px">Delete</button></form>
+      </div>
+    {% endfor %}{% else %}<p class="empty">You haven't reviewed anything yet.</p>{% endif %}
+
+      <div style="border-top:1px solid var(--line);margin-top:10px;padding-top:18px">
+        <div class="head" style="margin-bottom:10px"><h3>Write a review</h3>{{ m.q('U7') }}</div>
+        {{ m.action('U7') }}<input type="hidden" name="userID" value="{{ uid }}">
+          {{ m.select('gameID', games, label='Game') }}
+          <label>Rating<select name="rating">{% for n in range(5,0,-1) %}<option>{{ n }}</option>{% endfor %}</select></label>
+          <label>Title<input name="title" maxlength="255" style="width:190px" placeholder="Sum it up"></label>
+          <label style="flex:1;min-width:200px">Review<input name="description" placeholder="What did you think?"></label>
+          <button>Post review</button>
+        </form>
+      </div>
+    </div>
+  </section>
+</div>
+
+<aside>
+  <section class="panel">
+    <div class="head"><h2>Wishlist</h2>{{ m.q('S5', 'U11', 'U12') }}</div>
+    {% set cols, rows = wishlist %}
+    {% if rows %}<ul class="list">
+    {% for r in rows %}<li>{{ m.thumb(r[1], r[2]) }}<div class="grow"><strong>{{ r[1] }}</strong><div class="small muted">{{ r[2] }}</div></div>
+      {{ m.action('U12', 'inline') }}<input type="hidden" name="userID" value="{{ uid }}"><input type="hidden" name="gameID" value="{{ r[0] }}"><button class="x" aria-label="Remove {{ r[1] }}" title="Remove">×</button></form></li>{% endfor %}
+    </ul>{% else %}<p class="empty">Nothing on your wishlist yet.</p>{% endif %}
+    {{ m.action('U11') }}<input type="hidden" name="userID" value="{{ uid }}"><div class="fill">{{ m.select('gameID', games) }}<button class="ghost">Add</button></div></form>
+  </section>
+
+  <section class="panel">
+    <div class="head"><h2>Friends</h2>{{ m.q('S6', 'U13', 'U14') }}</div>
+    {% set cols, rows = friends %}
+    {% if rows %}<div class="chips">
+    {% for r in rows %}<span class="chip">{{ r[1] }}{{ m.action('U14', 'inline') }}<input type="hidden" name="userID" value="{{ uid }}"><input type="hidden" name="friendID" value="{{ r[0] }}"><button class="x" aria-label="Remove {{ r[1] }}" title="Remove friend">×</button></form></span>{% endfor %}
+    </div>{% else %}<p class="empty">No friends yet.</p>{% endif %}
+    {{ m.action('U13') }}<input type="hidden" name="userID" value="{{ uid }}"><div class="fill">{{ m.select('friendID', users) }}<button class="ghost">Add friend</button></div></form>
+  </section>
+
+  <section class="panel">
+    <div class="head"><h2>What you can do</h2>{{ m.q('C3') }}</div>
+    {% set cols, rows = perms %}
+    {% if rows %}<ul class="list">{% for r in rows %}<li><span class="grow">{{ r[0]|perm }}</span><span class="small muted">{{ r[1] }}</span></li>{% endfor %}</ul>
+    {% else %}<p class="empty">This account has no permissions.</p>{% endif %}
+  </section>
+</aside>
+</div>
+{% endif %}
+{% endblock %}

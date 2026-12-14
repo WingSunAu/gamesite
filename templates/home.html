@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as m with context %}
+{% block content %}
+<div class="top" style="align-items:center">
+  <div>
+    <h1>Find your next game.</h1>
+    <p class="lead">Goobers keeps track of the games you own and want, and shows you what other players and your friends thought of them.</p>
+  </div>
+</div>
+
+<section>
+  <form class="search" action="{{ url_for('guest') }}" method="get">
+    <input name="keyword" placeholder="Search 30 games by title, like Zelda or Mario" aria-label="Search games">
+    <button>Search</button>
+  </form>
+</section>
+
+<section>
+  <div class="head"><h2>Top rated right now</h2>{{ m.q('C1') }}<span class="note">Games with at least two reviews</span></div>
+  {% set cols, rows = top %}
+  <div class="shelf">
+  {% for r in rows[:6] %}
+    <a class="game" href="{{ url_for('guest', keyword=r[0]) }}">{{ m.cover(r[0], r[1]) }}
+      <div class="t">{{ r[0] }}</div><div class="m">{{ m.stars(r[2]) }} {{ '%.1f'|format(r[2]) }} from {{ r[3] }} reviews</div></a>
+  {% endfor %}
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>Try it out</h2><span class="note">We skipped real logins for this project, so each page lets you pick which account to use.</span></div>
+  <div class="two">
+    <div class="panel"><h3>Browse as a guest</h3><p class="muted">Search games and read reviews without an account. Every game you open gets saved to your guest session.</p>
+      <a class="btn" href="{{ url_for('guest') }}">Browse games</a></div>
+    <div class="panel"><h3>Use a player account</h3><p class="muted">Manage your library and wishlist, add friends, see what they're playing, and write reviews.</p>
+      <a class="btn" href="{{ url_for('user', uid=ids.get('pixelwing')) }}">Open pixelwing</a></div>
+    <div class="panel"><h3>Moderate reviews</h3><p class="muted">Check low reviews from the players you watch and delete reviews that break the rules.</p>
+      <a class="btn" href="{{ url_for('moderator', mid=ids.get('mod_marcus')) }}">Open mod_marcus</a></div>
+    <div class="panel"><h3>Run the site</h3><p class="muted">Add and edit games, manage roles and permissions, and look at reports about the site.</p>
+      <a class="btn" href="{{ url_for('admin', aid=ids.get('goober_admin')) }}">Open goober_admin</a></div>
+  </div>
+</section>
+{% endblock %}

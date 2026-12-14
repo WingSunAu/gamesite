@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as m with context %}
+{% block title %}{{ info[0] }} · Goobers{% endblock %}
+{% block content %}
+<p style="margin:0 0 22px"><a href="{{ url_for('guest', session=session) }}">← Back to games</a></p>
+{% set cols, rows = reviews %}
+{% set avg = (rows|sum(attribute=1) / rows|length) if rows else None %}
+<div style="display:grid;grid-template-columns:230px minmax(0,1fr);gap:40px;align-items:start;margin-bottom:44px">
+  <div>{{ m.cover(info[0], info[1]) }}</div>
+  <div>
+    <h1>{{ info[0] }}</h1>
+    <p class="lead" style="margin-top:8px">{{ info[1] }}{% if info[2] %}, released {{ info[2]|nicedate }}{% endif %}</p>
+    <p style="margin:16px 0 0;font-size:18px">{% if avg %}{{ m.stars(avg) }} <strong>{{ '%.1f'|format(avg) }}</strong> <span class="muted">from {{ rows|length }} {{ 'review' if rows|length == 1 else 'reviews' }}</span>{% else %}<span class="muted">No reviews yet</span>{% endif %}</p>
+    <p style="max-width:60ch;margin:18px 0 0">{{ info[3] or 'No description yet.' }} {{ m.q('S2') }}</p>
+    {% if session %}<p class="small muted" style="margin-top:18px">This view was saved to guest session {{ session }}. {{ m.q('U2') }}</p>{% endif %}
+  </div>
+</div>
+
+<section style="max-width:780px">
+  <div class="head"><h2>Reviews</h2>{{ m.q('S3') }}</div>
+  {% if rows %}
+  {% for r in rows %}<div class="review">{{ m.avatar(r[0]) }}<div class="body">
+    <div class="by"><strong>{{ r[0] }}</strong>{{ m.stars(r[1]) }}</div>
+    {% if r[2] %}<h3 style="margin-top:6px">{{ r[2] }}</h3>{% endif %}
+    {% if r[3] %}<p class="muted">{{ r[3] }}</p>{% endif %}
+  </div></div>{% endfor %}
+  {% else %}<p class="empty">Nobody has reviewed this game yet.</p>{% endif %}
+</section>
+{% endblock %}

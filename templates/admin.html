@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+{% import 'macros.html' as m with context %}
+{% block title %}Admin · Goobers{% endblock %}
+{% block content %}
+<div class="top">
+  <div>
+    <h1>Admin</h1>
+    <p class="lead">Admins manage the game catalog, who has which role, and what each role is allowed to do.</p>
+    {% if aid %}<div class="jump"><a class="pick" href="#games">Games</a><a class="pick" href="#users">Users and roles</a><a class="pick" href="#permissions">Permissions</a><a class="pick" href="#reports">Reports</a></div>{% endif %}
+  </div>
+  <div class="who">
+    <form method="get">{{ m.select('aid', admins, aid, blank='Choose an admin', label='Signed in as', auto=True) }}</form>
+    {{ m.quick(admins, 'aid', ['goober_admin']) }}
+  </div>
+</div>
+
+{% if aid %}
+<section id="games">
+  <div class="head"><h2>Games</h2></div>
+  <div class="two">
+    <div class="panel">
+      <div class="head" style="margin-bottom:12px"><h3>Add a game</h3>{{ m.q('U15') }}</div>
+      {{ m.action('U15', 'stack') }}
+        <div class="two" style="gap:12px">
+          <label>Title<input name="title" required maxlength="255"></label>
+          <label>Platform<input name="platform" required maxlength="100" list="plats"></label>
+          <label>Release date<input name="releaseDate" type="date"></label>
+          <label>Description<input name="description"></label>
+        </div>
+        <datalist id="plats">{% for p in platforms %}<option>{{ p[0] }}</option>{% endfor %}</datalist>
+        <div><button>Add game</button></div>
+      </form>
+    </div>
+    <div class="panel">
+      <div class="head" style="margin-bottom:12px"><h3>Edit a game</h3>{{ m.q('U16', 'U17') }}</div>
+      <form method="get"><input type="hidden" name="aid" value="{{ aid }}">{{ m.select('edit', games, edit_id, blank='Choose a game to edit', auto=True) }}</form>
+      {% if edit %}
+      {{ m.action('U16', 'stack') }}<input type="hidden" name="gameID" value="{{ edit_id }}">
+        <div class="two" style="gap:12px;margin-top:14px">
+          <label>Title<input name="title" value="{{ edit[0] }}" required></label>
+          <label>Platform<input name="platform" value="{{ edit[1] }}" required list="plats"></label>
+          <label>Release date<input name="releaseDate" type="date" value="{{ edit[2] or '' }}"></label>
+          <label>Description<input name="description" value="{{ edit[3] or '' }}"></label>
+        </div>
+        <div><button>Save changes</button></div>
+      </form>
+      {{ m.action('U17', 'row') }}<input type="hidden" name="gameID" value="{{ edit_id }}"><button class="danger" style="margin-top:12px" data-confirm="Delete {{ edit[0] }}? Its reviews, library and wishlist entries will be deleted too.">Delete this game</button></form>
+      {% else %}<p class="empty" style="margin-top:14px">Pick a game to change its details or delete it.</p>{% endif %}
+    </div>
+  </div>
+</section>
+
+<section id="users">
+  <div class="head"><h2>Users and roles</h2>{{ m.q('U4', 'U6', 'U21', 'U22') }}</div>
+  <div class="panel">
+    <div class="scroll"><table>
+      <tr><th>User</th><th>Email</th><th>Roles</th><th></th></tr>
+      {% for r in user_roles %}<tr>
+        <td><div style="display:flex;gap:10px;align-items:center">{{ m.avatar(r[1]) }}<strong>{{ r[1] }}</strong></div></td>
+        <td>{{ m.action('U22', 'inline') }}<input type="hidden" name="userID" value="{{ r[0] }}"><input name="email" value="{{ r[2] }}" style="width:250px;height:34px" aria-label="Email for {{ r[1] }}"> <button class="ghost sm">Save</button></form></td>
+        <td class="muted">{{ r[3] or 'None' }}</td>
+        <td style="text-align:right">{{ m.action('U21', 'inline') }}<input type="hidden" name="userID" value="{{ r[0] }}"><button class="danger sm" data-confirm="Delete {{ r[1] }}? Their reviews, library, wishlist and friends go too.">Delete user</button></form></td></tr>{% endfor %}
+    </table></div>
+    <div class="two" style="border-top:1px solid var(--line);margin-top:10px;padding-top:18px">
+      {{ m.action('U4') }}{{ m.select('userID', users, label='User') }}{{ m.select('roleID', roles, label='Role') }}<button>Give role</button></form>
+      {{ m.action('U6') }}{{ m.select('userID', users, label='User') }}{{ m.select('roleID', roles, label='Role') }}<button class="danger">Remove role</button></form>
+    </div>
+  </div>
+</section>
+
+<section id="permissions">
+  <div class="head"><h2>Permissions</h2>{{ m.q('U19', 'U20') }}<span class="note">What each role is allowed to do</span></div>
+  <div class="panel">
+    <div class="scroll"><table>
+      <tr><th>Permission</th><th class="c">User</th><th class="c">Moderator</th><th class="c">Administrator</th></tr>
+      {% for r in matrix %}<tr><td>{{ r[1]|perm }}</td>{% for v in r[2:] %}<td class="{{ 'yes' if v }}" style="text-align:center">{{ '✓' if v else '' }}</td>{% endfor %}</tr>{% endfor %}
+    </table></div>
+    <div class="two" style="border-top:1px solid var(--line);margin-top:10px;padding-top:18px">
+      {{ m.action('U19') }}{{ m.select('roleID', roles, label='Role') }}{{ m.select('permissionID', perms, label='Permission') }}<button>Grant</button></form>
+      {{ m.action('U20') }}{{ m.select('roleID', roles, label='Role') }}{{ m.select('permissionID', perms, label='Permission') }}<button class="danger">Remove</button></form>
+    </div>
+  </div>
+</section>
+
+<section id="reports">
+  <div class="head"><h2>Reports</h2></div>
+  <div class="two">
+    <div class="panel">
+      <div class="head" style="margin-bottom:10px"><h3>Wishlisted but never reviewed</h3>{{ m.q('C5') }}</div>
+      <form class="row" method="get" style="margin-bottom:10px"><input type="hidden" name="aid" value="{{ aid }}"><input type="hidden" name="c7_min" value="{{ c7_min }}">
+        {{ m.select('c5_platform', platforms, c5_platform, blank='All platforms', auto=True) }}</form>
+      {{ m.table(want, 'Every wishlisted game has at least one review.', ['Game', 'Platform', 'Wishlisted by']) }}
+    </div>
+    <div class="panel">
+      <div class="head" style="margin-bottom:10px"><h3>Most active reviewers</h3>{{ m.q('C7') }}</div>
+      <form class="row" method="get" style="margin-bottom:10px"><input type="hidden" name="aid" value="{{ aid }}"><input type="hidden" name="c5_platform" value="{{ c5_platform }}">
+        <label>At least this many reviews<input type="number" min="1" name="c7_min" value="{{ c7_min }}" style="width:110px"></label><button class="ghost">Update</button></form>
+      {{ m.table(reviewers, 'Nobody has that many reviews.', ['Player', 'Reviews', 'Avg rating', 'Reviewed and owns']) }}
+    </div>
+    <div class="panel">
+      <div class="head" style="margin-bottom:10px"><h3>Guests who signed up</h3>{{ m.q('C6') }}</div>
+      {{ m.table(signups, 'No guests have signed up yet.', ['Player', 'Guest session', 'Viewed as guest', 'Owns now']) }}
+    </div>
+    <div class="panel">
+      <div class="head" style="margin-bottom:10px"><h3>Games per platform</h3>{{ m.q('S8') }}</div>
+      {{ m.table(per_platform, headers=['Platform', 'Games']) }}
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

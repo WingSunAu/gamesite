@@ -1,0 +1,49 @@
+{# Pieces we reuse on every page #}
+
+{# Little tags that say which query from our report a section uses #}
+{% macro q() -%}{% for id in varargs %}<span class="q" title="{{ Q[id].purpose }}">{{ id }}</span>{% endfor %}{%- endmacro %}
+
+{# A plain results table, used for the admin reports. res = (column names, rows) #}
+{% macro table(res, empty='Nothing to show.', headers=None) -%}
+  {% set cols, rows = res %}
+  {% if rows %}<div class="scroll"><table>
+  <tr>{% for c in (headers or cols) %}<th class="{{ 'num' if rows[0][loop.index0] is number }}">{{ c }}</th>{% endfor %}</tr>
+  {% for r in rows %}<tr>{% for v in r %}<td class="{{ 'num' if v is number }}">{{ v if v is not none else '' }}</td>{% endfor %}</tr>{% endfor %}
+  </table></div>
+  {% else %}<p class="empty">{{ empty }}</p>{% endif %}
+{%- endmacro %}
+
+{# A dropdown from rows of (value, name) or (value, title, platform) #}
+{% macro select(name, rows, selected=None, blank=None, label=None, auto=False) -%}
+  {% if label %}<label>{{ label }}{% endif %}
+  <select name="{{ name }}"{% if auto %} onchange="this.form.submit()"{% endif %}>
+    {% if blank is not none %}<option value="">{{ blank }}</option>{% endif %}
+    {% for r in rows %}<option value="{{ r[0] }}" {{ 'selected' if selected is not none and r[0]|string == selected|string }}>{{ r[1] if r|length > 1 else r[0] }}{% if r|length > 2 %} ({{ r[2] }}){% endif %}</option>{% endfor %}
+  </select>
+  {% if label %}</label>{% endif %}
+{%- endmacro %}
+
+{# Start of a form that runs one insert/update/delete from queries.py #}
+{% macro action(qid, cls='row') -%}
+  <form method="post" action="{{ url_for('do') }}" class="{{ cls }}">
+  <input type="hidden" name="q" value="{{ qid }}">
+  <input type="hidden" name="next" value="{{ request.full_path }}">
+{%- endmacro %}
+
+{# One-click links for our demo accounts #}
+{% macro quick(rows, param, names) -%}
+  <div class="picks">Demo accounts:{% for n in names %}{% for r in rows if r[1] == n %} <a class="pick" href="?{{ param }}={{ r[0] }}">{{ n }}</a>{% endfor %}{% endfor %}</div>
+{%- endmacro %}
+
+{% macro stars(n) -%}
+  {% set full = (n or 0)|round|int %}<span class="stars" aria-label="{{ n }} out of 5">{% for i in range(5) %}<span class="{{ '' if i < full else 'off' }}">★</span>{% endfor %}</span>
+{%- endmacro %}
+
+{# The generated cover art #}
+{% macro cover(title, platform) -%}
+  <div class="cover" style="{{ title|cover(platform) }}"><small>{{ platform }}</small><b>{{ title }}</b></div>
+{%- endmacro %}
+
+{% macro thumb(title, platform) -%}<div class="thumb">{{ cover(title, platform) }}</div>{%- endmacro %}
+
+{% macro avatar(name, cls='') -%}<span class="av {{ cls }}" style="{{ name|avatar }}" aria-hidden="true">{{ name|initials }}</span>{%- endmacro %}
